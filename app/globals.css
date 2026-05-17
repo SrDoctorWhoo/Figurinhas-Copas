@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+:root {
+  --background: #090e0c; /* Deep emerald stadium black */
+  --foreground: #f4f4f5;
+  --stadium-glow: radial-gradient(circle at 50% -20%, rgba(16, 185, 129, 0.15) 0%, rgba(9, 14, 12, 0) 60%);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  background-image: var(--stadium-glow);
+  background-attachment: fixed;
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Custom Scrollbar for horizontal team scroll */
+.custom-scrollbar::-webkit-scrollbar {
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 99px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(234, 179, 8, 0.2);
+  border-radius: 99px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(234, 179, 8, 0.4);
+}
+
+/* Shiny Holographic Effect for Legend/Escudo Stickers */
+.shiny-holographic {
+  background: linear-gradient(
+    135deg,
+    #ffe259 0%,
+    #ffa751 25%,
+    #38ef7d 50%,
+    #11998e 75%,
+    #ffe259 100%
+  );
+  background-size: 400% 400%;
+  animation: holo-sheen 6s ease infinite;
+  position: relative;
+}
+
+.shiny-holographic::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.4) 50%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  background-size: 200% 200%;
+  animation: shine-swipe 3s infinite linear;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+@keyframes holo-sheen {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes shine-swipe {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Glassmorphism effects */
+.glass-panel {
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.glass-card {
+  background: rgba(30, 41, 59, 0.25);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-card:hover {
+  background: rgba(30, 41, 59, 0.4);
+  border-color: rgba(234, 179, 8, 0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px -10px rgba(234, 179, 8, 0.15);
+}
+
+/* Pulse animation for repeated items border */
+@keyframes gold-pulse {
+  0%, 100% {
+    border-color: rgba(234, 179, 8, 0.4);
+    box-shadow: 0 0 10px rgba(234, 179, 8, 0.1);
+  }
+  50% {
+    border-color: rgba(234, 179, 8, 0.8);
+    box-shadow: 0 0 20px rgba(234, 179, 8, 0.3);
+  }
+}
+
+.gold-pulse-border {
+  animation: gold-pulse 3s infinite ease-in-out;
+}
