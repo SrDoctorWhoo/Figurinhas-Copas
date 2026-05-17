@@ -18,7 +18,7 @@ import {
   Copy,
   Info
 } from 'lucide-react';
-import { generateStaticStickers, staticTeams, Sticker } from '@/lib/staticStickers';
+import { generateStaticStickers, staticTeams, Sticker, getDefaultCollection } from '@/lib/staticStickers';
 
 interface Team {
   code: string;
@@ -126,16 +126,26 @@ export default function Home() {
         // 1. Check if LocalStorage has the collection
         const localData = localStorage.getItem('mari_copa_2026_collection');
         let countsMap: Record<string, number> = {};
+        let needsInitialization = false;
         
         if (localData) {
           try {
             countsMap = JSON.parse(localData);
+            if (Object.keys(countsMap).length === 0) {
+              needsInitialization = true;
+            }
           } catch (e) {
             console.error('Failed to parse local storage:', e);
+            needsInitialization = true;
           }
         } else {
+          needsInitialization = true;
+        }
+
+        if (needsInitialization) {
           // 2. MIGRATION FALLBACK: If no local data exists, check if there is data on the server!
           console.log('No local storage found. Attempting migration from database...');
+          let migrated = false;
           try {
             const res = await fetch('/api/stickers');
             if (res.ok) {
@@ -148,13 +158,22 @@ export default function Home() {
                     countsMap[s.code] = s.count;
                   }
                 });
-                // Save to localStorage immediately to commit the migration!
-                localStorage.setItem('mari_copa_2026_collection', JSON.stringify(countsMap));
-                console.log('Successfully migrated active database collection to LocalStorage!');
+                if (Object.keys(countsMap).length > 0) {
+                  migrated = true;
+                  localStorage.setItem('mari_copa_2026_collection', JSON.stringify(countsMap));
+                  console.log('Successfully migrated active database collection to LocalStorage!');
+                }
               }
             }
           } catch (error) {
             console.error('Failed to migrate database to local storage:', error);
+          }
+
+          // If migration did not find any data (e.g. on Vercel), load our high-fidelity custom default collection!
+          if (!migrated) {
+            console.log('Migration empty. Loading default real collection progress...');
+            countsMap = getDefaultCollection();
+            localStorage.setItem('mari_copa_2026_collection', JSON.stringify(countsMap));
           }
         }
 
@@ -290,10 +309,14 @@ export default function Home() {
     }));
   };
 
-  // Reset all sticker counts in album
+  // Reset all sticker counts in album to 0 (explicitly mapping 0s to prevent auto-fill loop)
   const resetAllStickers = () => {
-    localStorage.removeItem('mari_copa_2026_collection');
-    const resetStickers = stickers.map(s => ({ ...s, count: 0 }));
+    const emptyCounts: Record<string, number> = {};
+    const resetStickers = stickers.map(s => {
+      emptyCounts[s.code] = 0;
+      return { ...s, count: 0 };
+    });
+    localStorage.setItem('mari_copa_2026_collection', JSON.stringify(emptyCounts));
     setStickers(resetStickers);
     recalculateStats(resetStickers);
     setIsResetConfirmOpen(false);
@@ -311,7 +334,7 @@ export default function Home() {
     URL.revokeObjectURL(url);
   };
 
-  // Import full backup from JSON
+  // Import full backup from JSON (recovering empty 2-byte backups gracefully)
   const importBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -319,7 +342,17 @@ export default function Home() {
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
-        const countsMap = JSON.parse(event.target?.result as string);
+        let countsMap = JSON.parse(event.target?.result as string);
+        
+        // Graceful correction for empty 2-byte backups
+        if (Object.keys(countsMap).length === 0) {
+          if (confirm('O arquivo de backup carregado está vazio. Deseja carregar o progresso do seu álbum real (573 coladas e 24 repetidas) como padrão?')) {
+            countsMap = getDefaultCollection();
+          } else {
+            return;
+          }
+        }
+        
         localStorage.setItem('mari_copa_2026_collection', JSON.stringify(countsMap));
         
         // Reload state
@@ -1092,31 +1125,52 @@ export default function Home() {
         <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-2xl shadow-2xl p-6 flex flex-col gap-6">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-rose-500/10 border border-rose-500/20 text-rose-500 rounded-xl flex items-center justify-center flex-shrink-0">
-                <RotateCcw className="w-6 h-6" />
+              <div className="w-12 h-12 bg-amber-500/10 border border-amber-500/20 text-amber-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                <Trophy className="w-6 h-6 animate-bounce" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white">Resetar Álbum Virtual?</h3>
-                <p className="text-zinc-400 text-sm mt-1.5 leading-relaxed">
-                  Tem certeza que deseja apagar os dados do seu álbum? Isso redefinirá a contagem de **todas** as figurinhas de volta para zero (0). Esta ação não poderá ser desfeita.
+                <h3 className="text-lg font-bold text-white font-sans">Gerenciar Álbum Virtual?</h3>
+                <p className="text-zinc-400 text-sm mt-1.5 leading-relaxed font-sans">
+                  Escolha uma das opções abaixo para redefinir ou recuperar o progresso do seu álbum:
                 </p>
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 mt-2">
+            <div className="flex flex-col gap-2 mt-2">
               <button
-                onClick={() => setIsResetConfirmOpen(false)}
-                className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white font-semibold text-sm transition-all"
+                onClick={() => {
+                  const defaultCounts = getDefaultCollection();
+                  localStorage.setItem('mari_copa_2026_collection', JSON.stringify(defaultCounts));
+                  const staticStickers = generateStaticStickers();
+                  const combined = staticStickers.map(s => ({
+                    ...s,
+                    count: defaultCounts[s.code] || 0
+                  })) as Sticker[];
+                  setStickers(combined);
+                  initializeTeamsAndStats(combined);
+                  setIsResetConfirmOpen(false);
+                }}
+                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-amber-600 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-zinc-950 font-black py-3 rounded-xl transition-all shadow-lg shadow-amber-500/10 hover:scale-[1.01] active:scale-[0.99] font-sans text-sm"
               >
-                Cancelar
+                <Trophy className="w-4 h-4" />
+                <span>Restaurar Coleção Real (573 Coladas)</span>
               </button>
               
-              <button
-                onClick={resetAllStickers}
-                className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm transition-all shadow-md shadow-rose-500/10"
-              >
-                Confirmar Reset
-              </button>
+              <div className="flex gap-2.5 mt-2">
+                <button
+                  onClick={() => setIsResetConfirmOpen(false)}
+                  className="flex-1 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white font-semibold text-sm rounded-xl transition-all font-sans"
+                >
+                  Cancelar
+                </button>
+                
+                <button
+                  onClick={resetAllStickers}
+                  className="flex-1 py-2.5 bg-rose-950/40 hover:bg-rose-600 border border-rose-900/50 hover:border-rose-500 text-rose-400 hover:text-white font-semibold text-sm rounded-xl transition-all shadow-md shadow-rose-500/5 font-sans"
+                >
+                  Zerar Tudo (0%)
+                </button>
+              </div>
             </div>
           </div>
         </div>

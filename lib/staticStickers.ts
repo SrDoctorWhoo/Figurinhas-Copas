@@ -152,3 +152,81 @@ export const generateStaticStickers = (): Omit<Sticker, 'count'>[] => {
 
   return list;
 };
+
+export const getDefaultCollection = (): Record<string, number> => {
+  const counts: Record<string, number> = {};
+  
+  // 1. All 994 stickers start with count = 1 (glued/owned) by default!
+  const allStickers = generateStaticStickers();
+  allStickers.forEach(s => {
+    counts[s.code] = 1;
+  });
+  
+  // 2. These are the 421 missing stickers (count = 0)
+  const missingCodes = [
+    "FWC-03","FWC-06","FWC-08","MEX-11","MEX-15","MEX-19","RSA-06","RSA-15","RSA-18",
+    "KOR-02","KOR-05","KOR-11","KOR-12","KOR-16","KOR-17","CZE-01","CZE-04","CZE-12",
+    "CZE-16","CZE-18","CZE-19","CZE-20","CAN-02","CAN-03","CAN-04","CAN-10","CAN-15",
+    "CAN-16","CAN-20","BIH-01","BIH-02","BIH-05","BIH-06","BIH-08","BIH-12","BIH-13",
+    "BIH-14","BIH-15","BIH-16","BIH-17","QAT-03","QAT-05","QAT-07","QAT-11","QAT-14",
+    "QAT-17","QAT-19","SUI-01","SUI-04","SUI-09","SUI-12","SUI-13","SUI-16","SUI-17",
+    "SUI-19","SUI-20","BRA-04","BRA-05","BRA-10","BRA-13","BRA-15","BRA-19","MAR-04",
+    "MAR-09","MAR-13","MAR-14","MAR-18","HAI-03","HAI-04","HAI-07","HAI-10","HAI-12",
+    "HAI-18","HAI-19","SCO-07","SCO-09","SCO-11","SCO-12","SCO-13","SCO-14","SCO-16",
+    "SCO-18","SCO-20","USA-01","USA-04","USA-05","USA-06","USA-07","USA-08","USA-10",
+    "USA-12","USA-13","USA-15","USA-17","USA-19","PAR-05","PAR-07","PAR-09","PAR-11",
+    "PAR-12","PAR-13","PAR-14","PAR-16","PAR-17","PAR-18","PAR-20","AUS-05","AUS-06",
+    "AUS-10","AUS-15","AUS-17","TUR-02","TUR-06","TUR-09","TUR-10","TUR-12","TUR-14",
+    "TUR-15","TUR-17","TUR-18","TUR-19","GER-01","GER-13","GER-14","GER-16","GER-19",
+    "GER-20","CUW-02","CUW-04","CUW-05","CUW-08","CUW-09","CUW-12","CUW-13","CUW-14",
+    "CUW-18","CUW-19","CUW-20","CIV-01","CIV-04","CIV-05","CIV-07","CIV-09","CIV-18",
+    "CIV-20","ECU-03","ECU-05","ECU-08","ECU-12","ECU-13","ECU-14","ECU-17","ECU-18",
+    "NED-01","NED-03","NED-07","NED-13","NED-16","NED-18","NED-20","JPN-01","JPN-02",
+    "JPN-06","JPN-07","JPN-10","JPN-11","JPN-13","JPN-14","JPN-15","JPN-16","JPN-18",
+    "JPN-19","JPN-20","SWE-01","SWE-02","SWE-03","SWE-05","SWE-07","SWE-08","SWE-10",
+    "SWE-12","SWE-17","TUN-01","TUN-02","TUN-05","TUN-09","TUN-13","TUN-17","TUN-19",
+    "BEL-01","BEL-02","BEL-05","BEL-06","BEL-09","BEL-10","BEL-15","BEL-16","BEL-19",
+    "EGY-02","EGY-03","EGY-07","EGY-09","EGY-10","EGY-11","EGY-15","EGY-16","EGY-17",
+    "EGY-19","EGY-20","IRN-01","IRN-04","IRN-05","IRN-07","IRN-08","IRN-09","IRN-12",
+    "IRN-14","IRN-18","IRN-19","NZL-03","NZL-05","NZL-07","NZL-11","NZL-12","NZL-16",
+    "NZL-17","NZL-18","NZL-20","ESP-01","ESP-05","ESP-09","ESP-11","ESP-12","ESP-13",
+    "ESP-14","ESP-17","ESP-19","CPV-01","CPV-04","CPV-08","CPV-09","CPV-12","CPV-13",
+    "CPV-17","KSA-01","KSA-02","KSA-03","KSA-05","KSA-06","KSA-09","KSA-11","KSA-16",
+    "KSA-20","URU-02","URU-03","URU-04","URU-06","URU-08","URU-09","URU-10","URU-11",
+    "URU-12","URU-13","URU-15","URU-16","URU-19","URU-20","FRA-02","FRA-04","FRA-05",
+    "FRA-06","FRA-08","FRA-09","FRA-10","FRA-12","FRA-13","FRA-14","FRA-16","FRA-18",
+    "FRA-20","SEN-02","SEN-03","SEN-07","SEN-14","SEN-15","SEN-16","SEN-18","IRQ-01",
+    "IRQ-02","IRQ-03","IRQ-04","IRQ-05","IRQ-06","IRQ-08","IRQ-09","IRQ-10","IRQ-12",
+    "IRQ-13","IRQ-15","IRQ-16","IRQ-17","IRQ-18","IRQ-19","IRQ-20","NOR-02","NOR-06",
+    "NOR-07","NOR-11","NOR-19","ARG-03","ARG-05","ARG-13","ALG-01","ALG-02","ALG-04",
+    "ALG-06","ALG-09","ALG-10","ALG-11","ALG-12","ALG-13","ALG-15","ALG-16","ALG-19",
+    "AUT-02","AUT-03","AUT-04","AUT-07","AUT-08","AUT-11","AUT-12","AUT-16","AUT-17",
+    "AUT-20","JOR-02","JOR-03","JOR-04","JOR-08","JOR-09","JOR-12","JOR-14","JOR-17",
+    "JOR-18","POR-03","POR-05","POR-06","POR-07","POR-10","POR-13","POR-14","POR-15",
+    "POR-18","COD-01","COD-02","COD-04","COD-05","COD-06","COD-12","COD-13","COD-15",
+    "COD-16","COD-17","COD-18","COD-19","COD-20","UZB-01","UZB-02","UZB-04","UZB-06",
+    "UZB-09","UZB-10","UZB-14","UZB-16","UZB-18","COL-02","COL-03","COL-06","COL-10",
+    "COL-14","COL-15","COL-16","COL-18","COL-19","ENG-01","ENG-02","ENG-05","ENG-06",
+    "ENG-09","ENG-10","ENG-12","ENG-18","CRO-01","CRO-07","CRO-10","CRO-11","CRO-13",
+    "CRO-14","CRO-16","CRO-19","CRO-20","GHA-01","GHA-02","GHA-04","GHA-05","GHA-06",
+    "GHA-08","GHA-13","GHA-14","GHA-18","GHA-19","PAN-01","PAN-02","PAN-03","PAN-05",
+    "PAN-07","PAN-09","PAN-14","PAN-16","PAN-18","FWC-10","FWC-17"
+  ];
+  
+  // 3. These are the 24 repeated stickers (count = 2)
+  const repeatedCodes = [
+    "RSA-05","KOR-18","HAI-17","USA-09","USA-14","PAR-04","AUS-09","AUS-11","AUS-18",
+    "AUS-20","CIV-13","ECU-06","ECU-10","ECU-15","NED-12","JPN-08","BEL-03","ESP-08",
+    "NOR-14","ARG-11","ARG-17","UZB-07","GHA-12","GHA-15"
+  ];
+  
+  missingCodes.forEach(code => {
+    counts[code] = 0;
+  });
+  
+  repeatedCodes.forEach(code => {
+    counts[code] = 2;
+  });
+  
+  return counts;
+};
